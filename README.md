@@ -1,5 +1,6 @@
 # Translink Queensland Integration for Home Assistant
 
+<!-- ha-marketplace:exclude-start -->
 <!-- BADGES:START -->
 [![Marketplace and HACS](https://img.shields.io/badge/Marketplace%20%7C%20HACS-Default-orange.svg)](https://www.hacs.xyz/docs/marketplace/)
 [![GitHub Last Commit](https://img.shields.io/github/last-commit/tinkerologie/ha-translink)](https://github.com/tinkerologie/ha-translink/commits/main)
@@ -7,6 +8,7 @@
 [![codecov](https://codecov.io/gh/tinkerologie/ha-translink/graph/badge.svg)](https://codecov.io/gh/tinkerologie/ha-translink)
 [![License](https://img.shields.io/github/license/tinkerologie/ha-translink)](./LICENSE)
 <!-- BADGES:END -->
+<!-- ha-marketplace:exclude-end -->
 
 The **Translink Queensland** custom integration connects Home Assistant directly to the [Translink](https://translink.com.au/) public transport network across South East Queensland (Brisbane, Gold Coast, Sunshine Coast, Ipswich, Logan, Moreton Bay, Redlands) and regional Queensland centers.
 
@@ -49,6 +51,7 @@ predictions in that timetable. Predictions can vary by stop and service.
 
 ---
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
 ### Option 1: HACS (Recommended)
@@ -84,6 +87,7 @@ Keep `SHA256SUMS` in the same folder as the zip. On macOS, use `shasum -a 256 -c
 After the first zip release, choosing an older release (one without the zip) in HACS can fail to download.
 
 ---
+<!-- ha-marketplace:exclude-end -->
 
 ## Configuration
 
@@ -611,6 +615,7 @@ mode: queued
 - **Vehicle Live Tracking Availability**: Vehicles appear on the live map when active in service and transmitting GTFS-RT coordinates. The tracker remains available with an unknown state until a current vehicle fix matches the active service.
 - **Diagnostics**: You can download an anonymized diagnostics bundle from **Settings > Devices & Services > Translink > Download Diagnostics** to assist with bug reports.
 
+<!-- ha-marketplace:exclude-start -->
 ---
 
 ## Removing the Integration
@@ -618,3 +623,4 @@ mode: queued
 1. Go to **Settings > Devices & Services** and locate **Translink**.
 2. Click the three-dot menu on the entry and select **Delete**.
 3. If installed via HACS, open **HACS > Integrations > Translink > Remove** and restart Home Assistant.
+<!-- ha-marketplace:exclude-end -->
