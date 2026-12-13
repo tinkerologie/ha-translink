@@ -6,7 +6,6 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
-from zoneinfo import ZoneInfo
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -14,7 +13,7 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import EntityCategory
+from homeassistant.const import EntityCategory, UnitOfLength, UnitOfTime
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -25,7 +24,7 @@ from homeassistant.util import dt as dt_util
 from .api.client import vehicle_position_expiry, vehicle_position_is_fresh
 from .api.models import JourneyProgress, JourneySummary, NoticeSummary, StopSummary
 from .const import (
-    BRISBANE_TZ,
+    BRISBANE_TIMEZONE,
     CONF_NAME,
     DEVICE_MODELS,
     DOMAIN,
@@ -47,7 +46,7 @@ def _format_brisbane_time(dt: datetime | None) -> str | None:
     """Format datetime in Brisbane local time (UTC+10)."""
     if dt is None:
         return None
-    return dt.astimezone(ZoneInfo(BRISBANE_TZ)).strftime("%I:%M %p")
+    return dt.astimezone(BRISBANE_TIMEZONE).strftime("%I:%M %p")
 
 
 def _predicted_time_attributes(dt: datetime | None) -> dict[str, str | None]:
@@ -136,7 +135,7 @@ JOURNEY_SENSORS: tuple[TranslinkSensorEntityDescription, ...] = (
         key="duration",
         translation_key="duration",
         device_class=SensorDeviceClass.DURATION,
-        native_unit_of_measurement="min",
+        native_unit_of_measurement=UnitOfTime.MINUTES,
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=lambda data: data.duration_mins,
     ),
@@ -218,7 +217,7 @@ JOURNEY_SENSORS: tuple[TranslinkSensorEntityDescription, ...] = (
         key="delay",
         translation_key="delay",
         device_class=SensorDeviceClass.DURATION,
-        native_unit_of_measurement="min",
+        native_unit_of_measurement=UnitOfTime.MINUTES,
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=lambda data: data.delay_mins,
         attributes_fn=_delay_attributes,
@@ -227,7 +226,7 @@ JOURNEY_SENSORS: tuple[TranslinkSensorEntityDescription, ...] = (
         key="walking_distance",
         translation_key="walking_distance",
         device_class=SensorDeviceClass.DISTANCE,
-        native_unit_of_measurement="m",
+        native_unit_of_measurement=UnitOfLength.METERS,
         value_fn=lambda data: data.walking_distance_m,
     ),
     TranslinkSensorEntityDescription(
@@ -309,7 +308,7 @@ STOP_SENSORS: tuple[TranslinkSensorEntityDescription, ...] = (
         key="delay",
         translation_key="delay",
         device_class=SensorDeviceClass.DURATION,
-        native_unit_of_measurement="min",
+        native_unit_of_measurement=UnitOfTime.MINUTES,
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=lambda data: data.delay_mins,
         attributes_fn=_delay_attributes,
@@ -403,9 +402,7 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Translink sensors from config entry."""
-    coordinator: TranslinkCoordinator | WindowCoordinator = (
-        getattr(entry, "runtime_data", None) or hass.data[DOMAIN][entry.entry_id]
-    )
+    coordinator = entry.runtime_data
 
     if isinstance(coordinator, WindowCoordinator):
         async_add_entities(

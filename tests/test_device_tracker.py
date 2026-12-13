@@ -104,7 +104,6 @@ async def test_setup_device_tracker_enabled(
         track_vehicle=True,
     )
     entry.runtime_data = coordinator  # type: ignore[assignment]
-    hass.data = {DOMAIN: {entry.entry_id: coordinator}}
 
     trackers: list[TranslinkVehicleTracker] = []
     await async_setup_entry(hass, entry, lambda added: trackers.extend(added))  # type: ignore[arg-type]
@@ -147,7 +146,6 @@ async def test_setup_device_tracker_disabled() -> None:
         track_vehicle=False,
     )
     entry.runtime_data = coordinator  # type: ignore[assignment]
-    hass.data = {DOMAIN: {entry.entry_id: coordinator}}
 
     trackers: list[TranslinkVehicleTracker] = []
     await async_setup_entry(hass, entry, lambda added: trackers.extend(added))  # type: ignore[arg-type]

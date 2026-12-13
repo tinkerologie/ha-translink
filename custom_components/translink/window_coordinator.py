@@ -7,20 +7,23 @@ import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from hashlib import sha256
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.event import async_track_point_in_utc_time
 from homeassistant.helpers.storage import Store
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.helpers.update_coordinator import (
+    DataUpdateCoordinator,
+    UpdateFailed,
+    UpdateFailedUnreachable,
+)
 from homeassistant.util import dt as dt_util
 
 from .api.models import PlanNotice
-from .client import TranslinkApiError, TranslinkClient
+from .client import TranslinkApiError, TranslinkClient, TranslinkConnectionError
 from .const import (
     CONF_END_LOCATION_ID,
     CONF_END_NAME,
@@ -58,6 +61,9 @@ from .window_matching import (
     trip_snapshot,
 )
 from .window_schedule import WindowOccurrence, WindowSchedule
+
+if TYPE_CHECKING:
+    from . import TranslinkConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -105,9 +111,10 @@ class WindowData:
 class WindowCoordinator(DataUpdateCoordinator[WindowData]):
     """Track public-transit alternatives only while a commute window is active."""
 
+    config_entry: TranslinkConfigEntry
     mode = MODE_WINDOW
 
-    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+    def __init__(self, hass: HomeAssistant, entry: TranslinkConfigEntry) -> None:
         """Set up a sleeping coordinator with per-entry persistent state."""
         config = {**entry.data, **entry.options}
         try:
@@ -268,6 +275,10 @@ class WindowCoordinator(DataUpdateCoordinator[WindowData]):
                     target_datetime=max(now, occurrence.start),
                     time_search_mode=DEFAULT_TIME_SEARCH_MODE,
                 )
+            except TranslinkConnectionError as err:
+                raise UpdateFailedUnreachable(
+                    f"Translink commute planning failed: {type(err).__name__}"
+                ) from err
             except (TranslinkApiError, ValueError) as err:
                 raise UpdateFailed(
                     f"Translink commute planning failed: {type(err).__name__}"

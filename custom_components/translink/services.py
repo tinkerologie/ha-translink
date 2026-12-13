@@ -4,9 +4,8 @@ from __future__ import annotations
 
 from datetime import datetime
 from typing import TYPE_CHECKING, cast
-from zoneinfo import ZoneInfo
 
-import voluptuous as vol
+import probatio as vol
 from homeassistant.auth.permissions.const import POLICY_READ
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import ATTR_ENTITY_ID
@@ -19,16 +18,14 @@ from homeassistant.exceptions import (
 )
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api.client import (
     TranslinkApiError,
-    TranslinkClient,
     build_journey_alternatives,
 )
 from .const import (
     AVAILABLE_TIME_SEARCH_MODES,
-    BRISBANE_TZ,
+    BRISBANE_TIMEZONE,
     CONF_TIME_SEARCH_MODE,
     DEFAULT_ALTERNATIVES_LIMIT,
     DEFAULT_TIME_SEARCH_MODE,
@@ -109,11 +106,10 @@ def async_setup_services(hass: HomeAssistant) -> None:
                 )
         coordinator = _journey_coordinator(hass, entity_id)
         target = datetime.combine(
-            call.data["date"], call.data["time"], ZoneInfo(BRISBANE_TZ)
+            call.data["date"], call.data["time"], BRISBANE_TIMEZONE
         )
-        client = TranslinkClient(session=async_get_clientsession(hass))
         try:
-            plan = await client.plan_journey(
+            plan = await coordinator.client.plan_journey(
                 start_location_id=coordinator.start_location_id,
                 start_name=coordinator.start_name,
                 end_location_id=coordinator.end_location_id,

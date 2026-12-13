@@ -2202,3 +2202,71 @@ def test_journey_alternatives_use_validated_planner_transfer_counts() -> None:
         0,
     ]
     assert build_journey_summary(plan).transfers == 1
+
+
+async def test_json_endpoints_enforce_bounds_redirects_and_decode_errors() -> None:
+    """JSON endpoints refuse redirects, oversized payloads, and malformed JSON."""
+    from custom_components.translink.const import API_JSON_MAX_BYTES
+
+    oversized = MagicMock(status=200, content_length=API_JSON_MAX_BYTES + 1)
+    oversized.json = AsyncMock(return_value=[])
+    bad_json = MagicMock(status=200, content_length=12)
+    bad_json.json = AsyncMock(side_effect=json.JSONDecodeError("bad", "", 0))
+
+    for response, expected in (
+        (oversized, "exceeds size bound"),
+        (bad_json, "Failed to parse"),
+    ):
+        session = MagicMock(closed=False)
+        session.get.return_value.__aenter__ = AsyncMock(return_value=response)
+        session.get.return_value.__aexit__ = AsyncMock(return_value=None)
+        session.post.return_value.__aenter__ = AsyncMock(return_value=response)
+        session.post.return_value.__aexit__ = AsyncMock(return_value=None)
+        client = TranslinkClient(session=session)
+
+        with pytest.raises(TranslinkResponseError, match=expected):
+            await client.search_locations("Central")
+        assert session.get.call_args.kwargs["allow_redirects"] is False
+
+        with pytest.raises(TranslinkResponseError, match=expected):
+            await client.get_stops_by_geolocation(-27.46, 153.02)
+        assert session.get.call_args.kwargs["allow_redirects"] is False
+
+        with pytest.raises(TranslinkResponseError, match=expected):
+            await client.plan_journey("ST:1", "A", "ST:2", "B")
+        assert session.post.call_args.kwargs["allow_redirects"] is False
+
+
+async def test_realtime_feed_enforces_redirects_and_size_bounds() -> None:
+    """Optional GTFS-RT feeds refuse redirects and oversized headers or bodies."""
+    from custom_components.translink.const import REALTIME_FEED_MAX_BYTES
+
+    oversized_header = MagicMock(status=200, content_length=REALTIME_FEED_MAX_BYTES + 1)
+    oversized_header.read = AsyncMock(return_value=b"")
+    oversized_body = MagicMock(status=200, content_length=None)
+    oversized_body.read = AsyncMock(return_value=b"x" * (REALTIME_FEED_MAX_BYTES + 1))
+
+    for response in (oversized_header, oversized_body):
+        session = MagicMock(closed=False)
+        session.get.return_value.__aenter__ = AsyncMock(return_value=response)
+        session.get.return_value.__aexit__ = AsyncMock(return_value=None)
+        client = TranslinkClient(session=session)
+        assert await client.fetch_vehicle_positions() == ()
+        assert session.get.call_args.kwargs["allow_redirects"] is False
+    oversized_header.read.assert_not_awaited()
+
+
+async def test_fetch_alert_feed_connection_error_is_unreachable() -> None:
+    """Network errors on alerts feeds subclass both AlertFeedError and TranslinkConnectionError."""
+    from custom_components.translink.client import (
+        AlertFeedConnectionError,
+        AlertFeedError,
+    )
+
+    session = MagicMock(closed=False)
+    session.get.side_effect = TimeoutError()
+    client = TranslinkClient(session=session)
+    with pytest.raises(AlertFeedConnectionError) as exc_info:
+        await client.fetch_alert_feed("SEQ")
+    assert isinstance(exc_info.value, AlertFeedError)
+    assert isinstance(exc_info.value, TranslinkConnectionError)

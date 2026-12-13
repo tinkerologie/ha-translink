@@ -34,7 +34,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PACKAGE_DIR = REPO_ROOT / "custom_components" / "translink"
-FEED_URL = "https://developers.home-assistant.io/blog/rss.xml"
+FEED_URL = "https://contributors.home-assistant.io/blog/rss.xml"
 USER_AGENT = "ha-translink-dev-blog-watch"
 # ``.js`` covers the shipped dashboard card bundle, so frontend removals match too.
 SEARCHED_SUFFIXES = (".py", ".json", ".yaml", ".js")

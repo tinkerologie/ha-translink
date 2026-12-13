@@ -398,7 +398,14 @@ async def test_stop_summary_without_scheduled_baseline_preserves_expected_time(
 async def test_coordinator_update_failure_raises(
     hass: HomeAssistant, journey_entry: MockConfigEntry
 ) -> None:
-    """Test coordinator raises UpdateFailed on API error."""
+    """Test coordinator raises UpdateFailedUnreachable on connection errors."""
+    from homeassistant.helpers.update_coordinator import UpdateFailedUnreachable
+
+    from custom_components.translink.client import (
+        AlertFeedConnectionError,
+        TranslinkResponseError,
+    )
+
     with patch("custom_components.translink.coordinator.async_get_clientsession"):
         coordinator = TranslinkCoordinator(hass, journey_entry)
 
@@ -409,7 +416,24 @@ async def test_coordinator_update_failure_raises(
     coordinator.client.fetch_trip_updates = AsyncMock(return_value={})
 
     with pytest.raises(
-        UpdateFailed, match=r"^Translink update failed: Network timeout$"
+        UpdateFailedUnreachable, match=r"^Translink update failed: Network timeout$"
+    ):
+        await coordinator._async_update_data()
+
+    coordinator.client.plan_journey = AsyncMock(
+        side_effect=TranslinkResponseError("Bad payload")
+    )
+    with pytest.raises(
+        UpdateFailed, match=r"^Translink update failed: Bad payload$"
+    ) as exc_info:
+        await coordinator._async_update_data()
+    assert not isinstance(exc_info.value, UpdateFailedUnreachable)
+
+    coordinator.client.plan_journey = AsyncMock(
+        side_effect=AlertFeedConnectionError("Alerts unreachable")
+    )
+    with pytest.raises(
+        UpdateFailedUnreachable, match=r"^Translink update failed: Alerts unreachable$"
     ):
         await coordinator._async_update_data()
 

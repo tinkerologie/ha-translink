@@ -1913,28 +1913,27 @@ async def test_notice_scope_duplicate_blocks_setup_and_reconfigure(
     assert second.unique_id == "notices_CNS_network"
 
 
-async def test_loaded_notice_reconfigure_uses_entry_reload_listener(
+async def test_loaded_notice_reconfigure_schedules_entry_reload(
     hass: HomeAssistant,
 ) -> None:
-    """A loaded notice entry uses its existing Home Assistant reload listener."""
-    from unittest.mock import AsyncMock
-
+    """A reconfigured notice entry reloads via async_update_reload_and_abort."""
     entry = MockConfigEntry(
         domain=DOMAIN,
         unique_id="notices_SEQ_network",
         data={CONF_MODE: "notices", "notice_network": "SEQ", "notice_scope": "network"},
     )
     entry.add_to_hass(hass)
-    reload = AsyncMock()
-    entry.add_update_listener(reload)
+    assert TranslinkConfigFlow.async_get_options_flow(entry).automatic_reload is True
     form = await entry.start_reconfigure_flow(hass)
-    with patch("custom_components.translink.client.TranslinkClient.fetch_alert_feed"):
+    with (
+        patch("custom_components.translink.client.TranslinkClient.fetch_alert_feed"),
+        patch.object(hass.config_entries, "async_schedule_reload") as mock_reload,
+    ):
         result = await hass.config_entries.flow.async_configure(
             form["flow_id"], {"notice_network": "CNS", "notice_scope": "network"}
         )
     assert result["reason"] == "reconfigure_successful"
-    await hass.async_block_till_done()
-    reload.assert_awaited_once_with(hass, entry)
+    mock_reload.assert_called_once_with(entry.entry_id)
     assert entry.unique_id == "notices_CNS_network"
 
 

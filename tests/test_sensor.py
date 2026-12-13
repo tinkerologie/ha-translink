@@ -106,7 +106,6 @@ async def test_async_setup_entry_journey(
     entry = FakeEntry(mode=MODE_JOURNEY)
     coordinator = FakeCoordinator(mode=MODE_JOURNEY, data=sample_journey_summary)
     entry.runtime_data = coordinator  # type: ignore[assignment]
-    hass.data = {DOMAIN: {entry.entry_id: coordinator}}
 
     entities: list[TranslinkSensor] = []
     await async_setup_entry(hass, entry, lambda added: entities.extend(added))  # type: ignore[arg-type]
@@ -124,7 +123,6 @@ async def test_async_setup_entry_stop(sample_stop_summary: StopSummary) -> None:
     entry = FakeEntry(mode=MODE_STOP)
     coordinator = FakeCoordinator(mode=MODE_STOP, data=sample_stop_summary)
     entry.runtime_data = coordinator  # type: ignore[assignment]
-    hass.data = {DOMAIN: {entry.entry_id: coordinator}}
 
     entities: list[TranslinkSensor] = []
     await async_setup_entry(hass, entry, lambda added: entities.extend(added))  # type: ignore[arg-type]

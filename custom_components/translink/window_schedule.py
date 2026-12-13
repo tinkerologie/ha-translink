@@ -6,10 +6,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
-from zoneinfo import ZoneInfo
 
 from .const import (
-    BRISBANE_TZ,
+    BRISBANE_TIMEZONE,
     CONF_WINDOW_DATE,
     CONF_WINDOW_END,
     CONF_WINDOW_KIND,
@@ -23,7 +22,7 @@ from .const import (
     WINDOW_RECURRING,
 )
 
-BRISBANE = ZoneInfo(BRISBANE_TZ)
+BRISBANE = BRISBANE_TIMEZONE
 
 
 @dataclass(frozen=True, slots=True)

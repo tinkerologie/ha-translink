@@ -122,13 +122,12 @@ async def test_async_setup_entry_journey(
     assert event_entity.event_types == [EVENT_TYPE_DISRUPTION, EVENT_TYPE_CLEARED]
 
 
-async def test_async_setup_entry_fallback_domain_data() -> None:
-    """Test async_setup_entry falling back to hass.data[DOMAIN]."""
+async def test_async_setup_entry_stop_mode() -> None:
+    """Test async_setup_entry uses entry.runtime_data in stop mode."""
     hass = MagicMock()
     entry = FakeEntry(mode=MODE_STOP)
     coordinator = FakeCoordinator(mode=MODE_STOP, data=None)
-    entry.runtime_data = None
-    hass.data = {DOMAIN: {entry.entry_id: coordinator}}
+    entry.runtime_data = coordinator
 
     added_entities: list[TranslinkDisruptionEvent] = []
 
