@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Final
+from zoneinfo import ZoneInfo
 
 DOMAIN: Final = "translink"
 CARD_FILENAME: Final = "translink-cards.js"
@@ -168,6 +169,8 @@ ALERT_NETWORK_NAMES: Final = {
 }
 ALERT_FEED_MAX_BYTES: Final = 2 * 1024 * 1024
 ALERT_FEED_TIMEOUT: Final = 10
+API_JSON_MAX_BYTES: Final = 2 * 1024 * 1024
+REALTIME_FEED_MAX_BYTES: Final = 16 * 1024 * 1024
 
 NOTICE_ROUTE_TYPES: Final = {"Bus": 3, "Ferry": 4, "Train": 2, "Tram": 0}
 NOTICE_LIMIT: Final = 20
@@ -181,6 +184,7 @@ REALTIME_MAX_FUTURE_SKEW_SECONDS: Final = 60
 
 TIMEZONE_BRISBANE: Final = "Australia/Brisbane"
 BRISBANE_TZ: Final = TIMEZONE_BRISBANE
+BRISBANE_TIMEZONE: Final = ZoneInfo(TIMEZONE_BRISBANE)
 
 # Default intervals
 STORAGE_VERSION: Final = 1

@@ -7,7 +7,6 @@ from unittest.mock import MagicMock
 import pytest
 
 from custom_components.translink.client import JourneySummary
-from custom_components.translink.const import DOMAIN
 from custom_components.translink.diagnostics import async_get_config_entry_diagnostics
 
 
@@ -47,7 +46,6 @@ async def test_diagnostics_output() -> None:
     entry = FakeEntry()
     coordinator = FakeCoordinator()
     entry.runtime_data = coordinator  # type: ignore[assignment]
-    hass.data = {DOMAIN: {entry.entry_id: coordinator}}
 
     diagnostics = await async_get_config_entry_diagnostics(hass, entry)  # type: ignore[arg-type]
 

@@ -4,10 +4,16 @@
   "after_dependencies": [
     "lovelace"
   ],
+  "categories": [
+    "vehicles_transport.public_transport"
+  ],
   "codeowners": [
     "@ruaan-deysel"
   ],
   "config_flow": true,
+  "connectivity": [
+    "cloud"
+  ],
   "dependencies": [
     "http"
   ],
@@ -19,5 +25,5 @@
   "requirements": [
     "pydantic>=2.0.0"
   ],
-  "version": "2026.11.1"
+  "version": "2026.12.0"
 }

@@ -11,7 +11,6 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, Final, Literal, TypedDict, TypeVar
-from zoneinfo import ZoneInfo
 
 import aiohttp
 from pydantic import ValidationError
@@ -20,7 +19,8 @@ from yarl import URL
 from ..const import (
     ALERT_FEED_MAX_BYTES,
     ALERT_FEED_TIMEOUT,
-    BRISBANE_TZ,
+    API_JSON_MAX_BYTES,
+    BRISBANE_TIMEZONE,
     DEFAULT_REALTIME_REGION,
     ENDPOINT_LOCATION_SEARCH,
     ENDPOINT_PLAN,
@@ -34,6 +34,7 @@ from ..const import (
     MAX_ALTERNATIVES_LIMIT,
     NEARBY_RESULT_LIMIT,
     PUBLIC_TRIP_TIMETABLE_BASE_URL,
+    REALTIME_FEED_MAX_BYTES,
     REALTIME_FEED_REGIONS,
     REALTIME_MAX_AGE_SECONDS,
     REALTIME_MAX_FUTURE_SKEW_SECONDS,
@@ -88,7 +89,7 @@ from .models import (
 _LOGGER = logging.getLogger(__name__)
 _FeedRecords = TypeVar("_FeedRecords")
 
-USER_AGENT = "HomeAssistant-Translink/2026.10.0"
+USER_AGENT = "HomeAssistant-Translink/2026.12.0"
 DELAYED_THRESHOLD_MINUTES = 3
 EARLY_THRESHOLD_MINUTES = -1
 VEHICLE_POSITION_MAX_AGE_SECONDS: Final = 90
@@ -109,6 +110,10 @@ class TranslinkResponseError(TranslinkApiError):
 
 class AlertFeedError(TranslinkApiError):
     """A regional service-alert feed could not be fetched or decoded."""
+
+
+class AlertFeedConnectionError(AlertFeedError, TranslinkConnectionError):
+    """A regional service-alert feed could not be reached."""
 
 
 def nearby_coordinates(lat: object, lng: object) -> tuple[float, float] | None:
@@ -265,14 +270,27 @@ class TranslinkClient:
                     raise TranslinkResponseError("Trip page exceeds size bound")
                 body = bytearray()
                 async for chunk in response.content.iter_chunked(65536):
-                    body.extend(chunk)
-                    if len(body) > TRIP_PAGE_MAX_BYTES:
+                    if len(body) + len(chunk) > TRIP_PAGE_MAX_BYTES:
                         raise TranslinkResponseError("Trip page exceeds size bound")
+                    body.extend(chunk)
                 return parse_trip_page(body.decode("utf-8"), trip_id)
         except (TimeoutError, aiohttp.ClientError) as err:
             raise TranslinkConnectionError("Unable to fetch trip timetable") from err
         except UnicodeDecodeError as err:
             raise TranslinkResponseError("Invalid trip page encoding") from err
+
+    @staticmethod
+    async def _decode_json_response(
+        response: aiohttp.ClientResponse, max_bytes: int, label: str
+    ) -> Any:
+        """Validate response size and decode JSON without leaking raw parse errors."""
+        content_length = getattr(response, "content_length", None)
+        if isinstance(content_length, int) and content_length > max_bytes:
+            raise TranslinkResponseError(f"{label} exceeds size bound")
+        try:
+            return await response.json()
+        except (json.JSONDecodeError, UnicodeError) as err:
+            raise TranslinkResponseError(f"Failed to parse {label.lower()}") from err
 
     async def fetch_stop_timetable(self, location_id: str) -> StopTimetable:
         """Fetch the timetable for the complete stored station or platform ID."""
@@ -297,11 +315,11 @@ class TranslinkClient:
                     raise TranslinkResponseError("Stop timetable exceeds size bound")
                 body = bytearray()
                 async for chunk in response.content.iter_chunked(65536):
-                    body.extend(chunk)
-                    if len(body) > STOP_TIMETABLE_MAX_BYTES:
+                    if len(body) + len(chunk) > STOP_TIMETABLE_MAX_BYTES:
                         raise TranslinkResponseError(
                             "Stop timetable exceeds size bound"
                         )
+                    body.extend(chunk)
                 return StopTimetable.model_validate_json(body)
         except ValidationError as err:
             raise TranslinkResponseError("Invalid stop timetable response") from err
@@ -323,12 +341,15 @@ class TranslinkClient:
                 params=params,
                 headers={"Accept": "application/json, text/plain, */*"},
                 timeout=aiohttp.ClientTimeout(total=10),
+                allow_redirects=False,
             ) as response:
                 if response.status != 200:
                     raise TranslinkResponseError(
                         f"Location search failed with status {response.status}"
                     )
-                payload = await response.json()
+                payload = await self._decode_json_response(
+                    response, API_JSON_MAX_BYTES, "Location search response"
+                )
                 if not isinstance(payload, list):
                     return []
                 try:
@@ -366,12 +387,15 @@ class TranslinkClient:
                 params=params,
                 headers={"Accept": "application/json, text/plain, */*"},
                 timeout=aiohttp.ClientTimeout(total=10),
+                allow_redirects=False,
             ) as response:
                 if response.status != 200:
                     raise TranslinkResponseError(
                         f"Geolocation stop search failed with status {response.status}"
                     )
-                data = await response.json()
+                data = await self._decode_json_response(
+                    response, API_JSON_MAX_BYTES, "Geolocation stop search response"
+                )
                 return data if isinstance(data, list) else []
         except TimeoutError as err:
             raise TranslinkConnectionError(
@@ -397,8 +421,6 @@ class TranslinkClient:
             rows = await self.get_stops_by_geolocation(lat, lng, max_results=limit)
         except TranslinkApiError as err:
             error_type = type(err)
-        except (json.JSONDecodeError, UnicodeError):
-            error_type = TranslinkResponseError
         else:
             stops: list[NearbyStop] = []
             for row in rows:
@@ -427,8 +449,9 @@ class TranslinkClient:
         target_datetime: datetime | None = None,
     ) -> JourneyPlanRequest:
         """Build the request used by the integration and raw CLI capture."""
-        tz = ZoneInfo(BRISBANE_TZ)
-        now_brisbane = (target_datetime or datetime.now(tz)).astimezone(tz)
+        now_brisbane = (target_datetime or datetime.now(BRISBANE_TIMEZONE)).astimezone(
+            BRISBANE_TIMEZONE
+        )
         search_date = now_brisbane.strftime("%Y-%m-%d")
         search_time = now_brisbane.strftime("%-I:%M%p").lower()
 
@@ -497,12 +520,15 @@ class TranslinkClient:
                 data=request.body,
                 headers=request.headers,
                 timeout=aiohttp.ClientTimeout(total=15),
+                allow_redirects=False,
             ) as response:
                 if response.status != 200:
                     raise TranslinkResponseError(
                         f"Journey planner failed with status {response.status}"
                     )
-                payload = await response.json()
+                payload = await self._decode_json_response(
+                    response, API_JSON_MAX_BYTES, "Journey planner response"
+                )
                 try:
                     return JourneyPlanResult.model_validate(payload)
                 except ValidationError as err:
@@ -531,11 +557,22 @@ class TranslinkClient:
                 url,
                 headers={"Accept": "application/x-protobuf"},
                 timeout=aiohttp.ClientTimeout(total=10),
+                allow_redirects=False,
             ) as response:
                 if response.status != 200:
                     _LOGGER.debug("Realtime feed %s returned %s", path, response.status)
                     return None
+                content_length = getattr(response, "content_length", None)
+                if (
+                    isinstance(content_length, int)
+                    and content_length > REALTIME_FEED_MAX_BYTES
+                ):
+                    _LOGGER.debug("Realtime feed %s exceeds size bound", path)
+                    return None
                 payload = await response.read()
+                if len(payload) > REALTIME_FEED_MAX_BYTES:
+                    _LOGGER.debug("Realtime feed %s exceeds size bound", path)
+                    return None
             timestamp = parse_feed_timestamp(payload)
             return (timestamp, parse(payload)) if timestamp else None
         except (
@@ -636,7 +673,9 @@ class TranslinkClient:
                     body.extend(chunk)
             return parse_alert_feed(bytes(body))
         except (TimeoutError, aiohttp.ClientError) as err:
-            raise AlertFeedError(f"Unable to fetch {network} Alerts feed") from err
+            raise AlertFeedConnectionError(
+                f"Unable to fetch {network} Alerts feed"
+            ) from err
         except GtfsRealtimeDecodeError as err:
             raise AlertFeedError(f"Malformed {network} Alerts feed") from err
 

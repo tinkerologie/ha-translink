@@ -9,11 +9,15 @@ import time
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.helpers.update_coordinator import (
+    DataUpdateCoordinator,
+    UpdateFailed,
+    UpdateFailedUnreachable,
+)
 from homeassistant.util import dt as dt_util
 
 from .api.client import stop_disruption_fields
@@ -39,6 +43,7 @@ from .client import (
     StopSummary,
     TranslinkApiError,
     TranslinkClient,
+    TranslinkConnectionError,
     TripTimetable,
     build_journey_summary,
     parse_iso_datetime,
@@ -84,6 +89,9 @@ from .const import (
     TRIP_PAGE_SUCCESS_TTL,
     resolve_realtime_region,
 )
+
+if TYPE_CHECKING:
+    from . import TranslinkConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -245,7 +253,9 @@ class TranslinkCoordinator(
 ):
     """Coordinator to fetch and update data from Translink Queensland."""
 
-    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+    config_entry: TranslinkConfigEntry
+
+    def __init__(self, hass: HomeAssistant, entry: TranslinkConfigEntry) -> None:
         """Initialize the coordinator."""
         self.entry = entry
         self.mode = entry.data.get(CONF_MODE, DEFAULT_MODE)
@@ -383,6 +393,10 @@ class TranslinkCoordinator(
             if self.mode == MODE_NOTICES:
                 return await self._async_update_notices()
             return await self._async_update_stop()
+        except TranslinkConnectionError as err:
+            raise UpdateFailedUnreachable(
+                f"Translink update failed: {str(err) or type(err).__name__}"
+            ) from err
         except TranslinkApiError as err:
             raise UpdateFailed(
                 f"Translink update failed: {str(err) or type(err).__name__}"

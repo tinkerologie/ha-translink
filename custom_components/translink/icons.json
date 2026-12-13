@@ -24,6 +24,16 @@
           "no_service": "mdi:cancel"
         }
       },
+      "journey_progress": {
+        "default": "mdi:map-marker-path",
+        "state": {
+          "no_service": "mdi:cancel",
+          "not_started": "mdi:clock-outline",
+          "in_progress": "mdi:transit-connection-variant",
+          "finished": "mdi:flag-checkered",
+          "cancelled": "mdi:cancel"
+        }
+      },
       "next_service": {
         "default": "mdi:train-bus"
       },
@@ -56,6 +66,20 @@
       },
       "departures_board": {
         "default": "mdi:clipboard-list"
+      },
+      "window_status": {
+        "default": "mdi:calendar-clock",
+        "state": {
+          "idle": "mdi:sleep",
+          "active": "mdi:radar",
+          "expired": "mdi:calendar-remove"
+        }
+      },
+      "window_next_start": {
+        "default": "mdi:clock-start"
+      },
+      "window_tracked_trips": {
+        "default": "mdi:bus-multiple"
       }
     },
     "device_tracker": {
@@ -70,7 +94,28 @@
           "disruption": "mdi:alert",
           "cleared": "mdi:check-circle-outline"
         }
+      },
+      "journey_transition": {
+        "default": "mdi:transit-transfer",
+        "state": {
+          "transfer_stop_reached": "mdi:transit-transfer",
+          "alighting_stop_reached": "mdi:flag-checkered"
+        }
+      },
+      "window_trip": {
+        "default": "mdi:bell-ring-outline",
+        "state": {
+          "trip_delayed": "mdi:clock-alert-outline",
+          "trip_cancelled": "mdi:cancel",
+          "trip_disruption": "mdi:alert",
+          "trip_recovered": "mdi:check-circle-outline"
+        }
       }
+    }
+  },
+  "services": {
+    "plan_journey": {
+      "service": "mdi:map-search"
     }
   }
 }

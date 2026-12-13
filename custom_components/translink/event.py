@@ -38,9 +38,7 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the event entities supported by this config entry."""
-    coordinator: TranslinkCoordinator | WindowCoordinator = (
-        getattr(entry, "runtime_data", None) or hass.data[DOMAIN][entry.entry_id]
-    )
+    coordinator = entry.runtime_data
     if isinstance(coordinator, WindowCoordinator):
         async_add_entities([TranslinkWindowEvent(coordinator)])
         return

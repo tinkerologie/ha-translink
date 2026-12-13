@@ -8,8 +8,8 @@ from typing import TYPE_CHECKING, Any
 from unittest.mock import AsyncMock, patch
 from urllib.parse import parse_qs
 
+import probatio as vol
 import pytest
-import voluptuous as vol
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import Context, SupportsResponse
 from homeassistant.exceptions import (

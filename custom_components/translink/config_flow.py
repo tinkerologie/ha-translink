@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any
 
-import voluptuous as vol
+import probatio as vol
 from homeassistant import config_entries
 from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.const import ATTR_LATITUDE, ATTR_LONGITUDE
@@ -648,7 +648,7 @@ class TranslinkConfigFlow(  # pyright: ignore[reportGeneralTypeIssues, reportCal
                 else:
                     if entry is None:
                         return self.async_create_entry(title=name, data=data)
-                    return self._update_reconfigured_entry(
+                    return self.async_update_reload_and_abort(
                         entry, unique_id=unique_id, title=name, data=data
                     )
 
@@ -996,20 +996,9 @@ class TranslinkConfigFlow(  # pyright: ignore[reportGeneralTypeIssues, reportCal
                 if key not in _RECONFIGURED_OPTIONS
             }
         )
-        return self._update_reconfigured_entry(
+        return self.async_update_reload_and_abort(
             entry, unique_id=unique_id, data=entry.data | data_updates, options=options
         )
-
-    def _update_reconfigured_entry(
-        self, entry: config_entries.ConfigEntry, **changes: Any
-    ) -> ConfigFlowResult:
-        """Let the installed listener reload an updated entry."""
-        if not entry.update_listeners:
-            return self.async_update_reload_and_abort(entry, **changes)
-        if update_and_abort := getattr(self, "async_update_and_abort", None):
-            return update_and_abort(entry, **changes)
-        self.hass.config_entries.async_update_entry(entry, **changes)
-        return self.async_abort(reason="reconfigure_successful")
 
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
@@ -1071,7 +1060,7 @@ class TranslinkConfigFlow(  # pyright: ignore[reportGeneralTypeIssues, reportCal
         )
 
 
-class TranslinkOptionsFlowHandler(config_entries.OptionsFlow):
+class TranslinkOptionsFlowHandler(config_entries.OptionsFlowWithReload):
     """Handle Translink options."""
 
     async def async_step_init(

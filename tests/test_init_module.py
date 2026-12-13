@@ -12,7 +12,6 @@ from custom_components.translink import (
     PLATFORMS,
     async_setup_entry,
     async_unload_entry,
-    async_update_options,
 )
 from custom_components.translink.const import (
     CONF_MODE,
@@ -45,7 +44,7 @@ async def test_async_setup_entry_success(hass: HomeAssistant) -> None:
 
     assert result is True
     assert entry.runtime_data is not None
-    assert hass.data[DOMAIN][entry.entry_id] == entry.runtime_data
+    assert not entry.update_listeners
     mock_forward.assert_awaited_once_with(entry, PLATFORMS)
 
 
@@ -76,21 +75,8 @@ async def test_invalid_recurring_weekdays_fail_setup_before_polling(
     plan.assert_not_awaited()
 
 
-async def test_async_update_options(hass: HomeAssistant) -> None:
-    """Test update options triggers entry reload."""
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        data={CONF_MODE: MODE_JOURNEY},
-    )
-    entry.add_to_hass(hass)
-
-    with patch.object(hass.config_entries, "async_reload") as mock_reload:
-        await async_update_options(hass, entry)
-        mock_reload.assert_awaited_once_with(entry.entry_id)
-
-
 async def test_async_unload_entry_success(hass: HomeAssistant) -> None:
-    """Test successful unload of entry."""
+    """Test successful unload shuts down runtime_data coordinator."""
     entry = MockConfigEntry(
         domain=DOMAIN,
         data={CONF_MODE: MODE_JOURNEY},
@@ -99,7 +85,6 @@ async def test_async_unload_entry_success(hass: HomeAssistant) -> None:
     coordinator = MagicMock()
     coordinator.async_shutdown = AsyncMock()
     entry.runtime_data = coordinator
-    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
 
     with patch(
         "homeassistant.config_entries.ConfigEntries.async_unload_platforms",
@@ -108,18 +93,19 @@ async def test_async_unload_entry_success(hass: HomeAssistant) -> None:
         result = await async_unload_entry(hass, entry)
 
     assert result is True
-    assert entry.entry_id not in hass.data.get(DOMAIN, {})
+    coordinator.async_shutdown.assert_awaited_once()
 
 
 async def test_async_unload_entry_failure(hass: HomeAssistant) -> None:
-    """Test failed unload leaves runtime data."""
+    """Test failed unload leaves runtime data active."""
     entry = MockConfigEntry(
         domain=DOMAIN,
         data={CONF_MODE: MODE_JOURNEY},
     )
     entry.add_to_hass(hass)
-    entry.runtime_data = MagicMock()
-    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = entry.runtime_data
+    coordinator = MagicMock()
+    coordinator.async_shutdown = AsyncMock()
+    entry.runtime_data = coordinator
 
     with patch(
         "homeassistant.config_entries.ConfigEntries.async_unload_platforms",
@@ -128,11 +114,11 @@ async def test_async_unload_entry_failure(hass: HomeAssistant) -> None:
         result = await async_unload_entry(hass, entry)
 
     assert result is False
-    assert entry.entry_id in hass.data[DOMAIN]
+    coordinator.async_shutdown.assert_not_awaited()
 
 
 def test_icons_json_validity() -> None:
-    """Test that icons.json loads and contains correct platform icon."""
+    """Test that icons.json loads and contains expected entity and service icons."""
     import json
     from pathlib import Path
 
@@ -146,6 +132,20 @@ def test_icons_json_validity() -> None:
 
     sensor_icons = icons_data.get("entity", {}).get("sensor", {})
     assert sensor_icons.get("platform", {}).get("default") == "mdi:bus-stop-uncovered"
+    assert (
+        sensor_icons.get("journey_progress", {}).get("default") == "mdi:map-marker-path"
+    )
+    assert sensor_icons.get("window_status", {}).get("default") == "mdi:calendar-clock"
+    event_icons = icons_data.get("entity", {}).get("event", {})
+    assert (
+        event_icons.get("journey_transition", {}).get("default")
+        == "mdi:transit-transfer"
+    )
+    assert event_icons.get("window_trip", {}).get("default") == "mdi:bell-ring-outline"
+    assert (
+        icons_data.get("services", {}).get("plan_journey", {}).get("service")
+        == "mdi:map-search"
+    )
 
 
 def test_english_translations_match_config_flow_strings() -> None:

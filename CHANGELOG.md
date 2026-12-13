@@ -6,6 +6,25 @@ This project uses Home Assistant's calendar versioning scheme (`YYYY.M.P`, for e
 
 ## [Unreleased]
 
+## [2026.12.0] - 2026-12-13
+
+### Added
+
+- Declared Home Assistant Marketplace `categories` (`vehicles_transport.public_transport`) and `connectivity` (`cloud`) metadata in `manifest.json`. [#86](https://github.com/tinkerologie/ha-translink/issues/86)
+- Added complete icon translations in `icons.json` for journey progress, commute window sensors, journey transition and commute trip events, and the `plan_journey` action. [#86](https://github.com/tinkerologie/ha-translink/issues/86)
+
+### Changed
+
+- Migrated config flow and action validation schemas from `voluptuous` to Home Assistant's `probatio` engine, resolving all `mypy` and `pyright` type errors against Home Assistant 2026.12. [#86](https://github.com/tinkerologie/ha-translink/issues/86)
+- Adopted `OptionsFlowWithReload`, removed the legacy `async_update_options` listener and `hass.data[DOMAIN]` mirror in favor of typed `entry.runtime_data` everywhere, and simplified reconfiguration to call `async_update_reload_and_abort` directly. [#86](https://github.com/tinkerologie/ha-translink/issues/86)
+- Raised Home Assistant 2026.12's `UpdateFailedUnreachable` on upstream connectivity failures so unreachable states log once at `info` level per the `log-when-unavailable` quality scale rule. [#86](https://github.com/tinkerologie/ha-translink/issues/86)
+- Replaced raw unit strings in `sensor.py` with `UnitOfTime.MINUTES` and `UnitOfLength.METERS`, cached the `Australia/Brisbane` `ZoneInfo` instance off hot paths, and reused `coordinator.client` in `translink.plan_journey`. [#86](https://github.com/tinkerologie/ha-translink/issues/86)
+- Updated the minimum Home Assistant version in `hacs.json` to `2026.12.0`, pinned `script/test` and `script/hassfest` to Home Assistant `2026.12.2`, and pointed `script/ha_dev_blog.py` at the canonical `contributors.home-assistant.io` RSS feed. [#86](https://github.com/tinkerologie/ha-translink/issues/86)
+
+### Security
+
+- Hardened all remaining Translink HTTP client requests (`search_locations`, `get_stops_by_geolocation`, `plan_journey`, and GTFS-RT feeds) with `allow_redirects=False`, bounded response size enforcement before allocation, consistent JSON decode error wrapping, and an updated `User-Agent` header. [#86](https://github.com/tinkerologie/ha-translink/issues/86)
+
 ## [2026.11.1] - 2026-11-11
 
 ### Added

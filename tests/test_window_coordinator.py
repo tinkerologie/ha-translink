@@ -221,6 +221,7 @@ async def test_reload_in_grace_respects_transport_selection(
                 else ["Train", "Bus", "Bus"],
             },
         )
+        assert await hass.config_entries.async_reload(entry.entry_id)
         await hass.async_block_till_done()
         coordinator = entry.runtime_data
         if changed_selection:
@@ -397,3 +398,55 @@ async def test_window_activation_respects_polling_preferences_and_shutdown(
         assert entry.runtime_data.data.status == "idle"
         plan.assert_not_awaited()
         assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_window_coordinator_distinguishes_unreachable_and_response_errors(
+    hass: HomeAssistant, freezer
+) -> None:
+    """Connection errors raise UpdateFailedUnreachable while bad responses raise UpdateFailed."""
+    from homeassistant.helpers.update_coordinator import (
+        UpdateFailed,
+        UpdateFailedUnreachable,
+    )
+
+    from custom_components.translink.client import TranslinkResponseError
+    from custom_components.translink.window_coordinator import WindowCoordinator
+
+    freezer.move_to("2026-11-10T21:00:00Z")
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={
+            "mode": "window",
+            "start_location_id": "SI:100",
+            "start_name": "Origin",
+            "end_location_id": "SI:101",
+            "end_name": "Destination",
+            "window_kind": "once",
+            "window_date": "2026-11-11",
+            "window_start": "07:00",
+            "window_end": "08:00",
+        },
+    )
+    entry.add_to_hass(hass)
+    coordinator = WindowCoordinator(hass, entry)
+
+    with (
+        patch.object(
+            coordinator.client,
+            "plan_journey",
+            side_effect=TranslinkConnectionError("offline"),
+        ),
+        pytest.raises(UpdateFailedUnreachable),
+    ):
+        await coordinator._async_update_data()
+
+    with (
+        patch.object(
+            coordinator.client,
+            "plan_journey",
+            side_effect=TranslinkResponseError("malformed"),
+        ),
+        pytest.raises(UpdateFailed) as exc_info,
+    ):
+        await coordinator._async_update_data()
+    assert not isinstance(exc_info.value, UpdateFailedUnreachable)

@@ -1,6 +1,7 @@
 """Client module for the Translink integration."""
 
 from .api.client import (
+    AlertFeedConnectionError,
     AlertFeedError,
     TranslinkApiError,
     TranslinkClient,
@@ -44,6 +45,7 @@ from .api.trip_page import TripPageParseError
 __all__ = [
     "AlertDetail",
     "AlertFeed",
+    "AlertFeedConnectionError",
     "AlertFeedError",
     "AlertPeriod",
     "AlertRecord",

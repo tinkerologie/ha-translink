@@ -24,8 +24,8 @@ install_deprecation_report_handler()
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 
-if "voluptuous" not in sys.modules:
-    vol = types.ModuleType("voluptuous")
+if "probatio" not in sys.modules:
+    vol = types.ModuleType("probatio")
 
     class Schema(dict):
         def __init__(self, schema: Any = None) -> None:
@@ -49,9 +49,10 @@ if "voluptuous" not in sys.modules:
         pass
 
     vol.Schema = Schema
+    vol.Marker = Marker
     vol.Required = Required
     vol.Optional = Optional
-    sys.modules["voluptuous"] = vol
+    sys.modules["probatio"] = vol
 
 # Setup lightweight homeassistant mock if not installed in current environment
 if "homeassistant" not in sys.modules:
@@ -92,8 +93,16 @@ if "homeassistant" not in sys.modules:
         DIAGNOSTIC = "diagnostic"
         CONFIG = "config"
 
+    class UnitOfLength(StrEnum):
+        METERS = "m"
+
+    class UnitOfTime(StrEnum):
+        MINUTES = "min"
+
     const.Platform = Platform
     const.EntityCategory = EntityCategory
+    const.UnitOfLength = UnitOfLength
+    const.UnitOfTime = UnitOfTime
 
     # ConfigFlow & OptionsFlow
     class ConfigFlow:
@@ -149,6 +158,9 @@ if "homeassistant" not in sys.modules:
         ) -> dict[str, Any]:
             return {"type": FlowResultType.CREATE_ENTRY, "title": title, "data": data}
 
+    class OptionsFlowWithReload(OptionsFlow):
+        automatic_reload = True
+
     class ConfigEntry:
         def __init__(self, *args: Any, **kwargs: Any) -> None:
             self.entry_id = "test_entry"
@@ -158,6 +170,7 @@ if "homeassistant" not in sys.modules:
 
     config_entries.ConfigFlow = ConfigFlow
     config_entries.OptionsFlow = OptionsFlow
+    config_entries.OptionsFlowWithReload = OptionsFlowWithReload
     config_entries.ConfigEntry = ConfigEntry
     config_entries.ConfigFlowResult = dict[str, Any]
     config_entries.SOURCE_USER = "user"
@@ -168,6 +181,9 @@ if "homeassistant" not in sys.modules:
 
     # Update coordinator
     class UpdateFailed(Exception):
+        pass
+
+    class UpdateFailedUnreachable(UpdateFailed):
         pass
 
     class DataUpdateCoordinator:
@@ -207,6 +223,7 @@ if "homeassistant" not in sys.modules:
     update_coordinator.DataUpdateCoordinator = DataUpdateCoordinator
     update_coordinator.CoordinatorEntity = CoordinatorEntity
     update_coordinator.UpdateFailed = UpdateFailed
+    update_coordinator.UpdateFailedUnreachable = UpdateFailedUnreachable
 
     # Storage Store
     class Store:

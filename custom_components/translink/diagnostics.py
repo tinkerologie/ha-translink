@@ -14,11 +14,9 @@ from .const import (
     CONF_NAME,
     CONF_START_LOCATION_ID,
     CONF_START_NAME,
-    DOMAIN,
     MODE_WINDOW,
     resolve_realtime_region,
 )
-from .coordinator import TranslinkCoordinator
 from .window_coordinator import WindowCoordinator
 
 if TYPE_CHECKING:
@@ -29,9 +27,7 @@ async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: TranslinkConfigEntry
 ) -> dict[str, Any]:
     """Return redacted diagnostics for a config entry."""
-    coordinator: TranslinkCoordinator | WindowCoordinator | None = getattr(
-        entry, "runtime_data", None
-    ) or hass.data.get(DOMAIN, {}).get(entry.entry_id)
+    coordinator = getattr(entry, "runtime_data", None)
 
     entry_data = dict(entry.data)
     if entry_data.get(CONF_MODE) == MODE_WINDOW:

@@ -28,7 +28,7 @@ cd "$SCRIPT_DIR/.."
 
 # Pin the official plugin to the same release as Home Assistant.
 TEST_PYTHON_VERSION="${TEST_PYTHON_VERSION:-3.14.2}"
-TEST_HOME_ASSISTANT_VERSION="${TEST_HOME_ASSISTANT_VERSION:-2026.11.1}"
+TEST_HOME_ASSISTANT_VERSION="${TEST_HOME_ASSISTANT_VERSION:-2026.12.2}"
 TEST_PLUGIN_VERSION="${TEST_PLUGIN_VERSION:-$TEST_HOME_ASSISTANT_VERSION}"
 if [[ ! "$TEST_PYTHON_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     echo "TEST_PYTHON_VERSION must specify an exact Python version (major.minor.patch)." >&2
