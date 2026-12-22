@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING
 
 from homeassistant.components.event import EventEntity
@@ -240,7 +241,7 @@ class TranslinkWindowEvent(CoordinatorEntity[WindowCoordinator], EventEntity):
         await super().async_added_to_hass()
         # EntityPlatform writes the initial state after this method returns.
         # Publish afterwards so each event has an observable state transition.
-        pending = self.hass.loop.call_soon(self._emit_alerts)
+        pending = asyncio.get_running_loop().call_soon(self._emit_alerts)
         self.async_on_remove(pending.cancel)
 
     @property

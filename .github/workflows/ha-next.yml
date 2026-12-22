@@ -251,7 +251,7 @@ jobs:
               [[ ${#wheels[@]} == 1 && -f "${wheels[0]}" ]]
               plugin="${wheels[0]}"
             else
-              plugin="pytest-homeassistant==$HA_VERSION"
+              plugin="pytest-homeassistant[bluetooth]==$HA_VERSION"
             fi
             uv pip install . "$REQUIREMENT" "$plugin" \
               "PyTurboJPEG>=2.2.0" "av>=16.1.0" "ha-ffmpeg>=3.2.2" \
