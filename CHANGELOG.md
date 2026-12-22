@@ -6,6 +6,10 @@ This project uses Home Assistant's calendar versioning scheme (`YYYY.M.P`, for e
 
 ## [Unreleased]
 
+### Security
+
+- Update frontend dev dependencies (`vite` to `8.4.5` and `parse5` via `npm audit fix`) in `frontend/package-lock.json` to resolve Dependabot alert #2 (Vite dev server RCE) and GHSA-wp8c-jm64-5g84.
+
 ### Changed
 
 - Replaced direct `self.hass.loop.call_soon` usage in `TranslinkWindowEvent` with `asyncio.get_running_loop().call_soon` for Home Assistant 2027.1+ readiness. [#91](https://github.com/tinkerologie/ha-translink/issues/91)
