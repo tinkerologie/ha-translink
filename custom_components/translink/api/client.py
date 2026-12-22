@@ -157,7 +157,7 @@ def parse_iso_datetime(value: str | None) -> datetime | None:
     try:
         dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
         return dt.astimezone(UTC)
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         return None
 
 
@@ -935,7 +935,7 @@ def _prediction_time(value: int | None) -> str | None:
         return None
     try:
         return datetime.fromtimestamp(value, UTC).isoformat()
-    except (ValueError, OverflowError, OSError):
+    except ValueError, OverflowError, OSError:
         return None
 
 
@@ -1341,7 +1341,7 @@ def _scheduled_time(value: str | None) -> str | None:
         if datetime.fromisoformat(value).tzinfo is None:
             return None
         parsed = parse_iso_datetime(value)
-    except (ValueError, OverflowError):
+    except ValueError, OverflowError:
         return None
     return parsed.isoformat() if parsed is not None else None
 

@@ -6,6 +6,11 @@ This project uses Home Assistant's calendar versioning scheme (`YYYY.M.P`, for e
 
 ## [Unreleased]
 
+### Changed
+
+- Replaced direct `self.hass.loop.call_soon` usage in `TranslinkWindowEvent` with `asyncio.get_running_loop().call_soon` for Home Assistant 2027.1+ readiness. [#91](https://github.com/tinkerologie/ha-translink/issues/91)
+- Declared `requires-python = ">=3.14.2"` and updated Ruff `target-version` to `"py314"` in `pyproject.toml`, aligned the Hassfest GitHub Action pin in `validate.yml`, and requested the `pytest-homeassistant[bluetooth]` extra in test scripts to prevent unpinned `habluetooth` 10.x resolution errors. [#91](https://github.com/tinkerologie/ha-translink/issues/91)
+
 ## [2026.12.0] - 2026-12-13
 
 ### Added

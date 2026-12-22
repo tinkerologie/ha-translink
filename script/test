@@ -87,7 +87,7 @@ log_info "Installing Home Assistant test dependencies"
 uv pip install \
     . \
     "homeassistant==${TEST_HOME_ASSISTANT_VERSION}" \
-    "pytest-homeassistant==${TEST_PLUGIN_VERSION}" \
+    "pytest-homeassistant[bluetooth]==${TEST_PLUGIN_VERSION}" \
     "PyTurboJPEG>=2.2.0" \
     "av>=16.1.0" \
     "ha-ffmpeg>=3.2.2" \

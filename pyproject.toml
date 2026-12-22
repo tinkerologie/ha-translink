@@ -3,6 +3,7 @@ name = "ha-translink"
 version = "2026.12.0"
 description = "Translink Queensland Home Assistant custom integration"
 readme = "README.md"
+requires-python = ">=3.14.2"
 dependencies = [
     "pydantic>=2.0.0",
 ]
@@ -53,7 +54,7 @@ filterwarnings = [
 ]
 
 [tool.ruff]
-target-version = "py313"
+target-version = "py314"
 line-length = 88
 
 [tool.ruff.lint]
